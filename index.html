@@ -262,6 +262,23 @@ input {
 .total .muted {
   font-size: 12px;
 }
+ @media (max-width: 600px) {
+  .day {
+    grid-template-columns: minmax(0, 1fr) 75px 65px;
+    gap: 6px;
+  }
+
+  .day input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .day button {
+    width: 100%;
+    white-space: nowrap;
+  }
+ }
 </style>
 </head>
 <body>

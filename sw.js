@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "milk-calculator-v2";
+const CACHE_NAME = "milk-calculator-v3";
 
 const FILES_TO_CACHE = [
   "./",

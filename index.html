@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milk Calculator</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f3f6fb;color:#18243a;
+ font-family:Arial,sans-serif;padding:20px 14px 40px
+}
+.container{max-width:480px;margin:auto}
+.header{margin:10px 0 22px}
+.header small{color:#64748b;font-weight:600}
+.header h1{font-size:28px;margin:8px 0}
+.header p{color:#64748b;margin:0;font-size:14px}
+.card{
+ background:white;padding:19px;border-radius:18px;
+ margin-bottom:15px;box-shadow:0 4px 18px #1b31500c
+}
+h2{font-size:17px;margin:0 0 16px}
+label{display:block;font-size:13px;color:#536176;
+ margin:13px 0 7px;font-weight:600}
+input{
+ width:100%;padding:13px;border:1px solid #dce3ed;
+ border-radius:10px;font-size:16px;background:#fff;
+ color:#18243a;outline:none
+}
+input:focus{border-color:#2878e8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.info{
+ background:#edf5ff;padding:13px;border-radius:12px;
+ font-size:13px;color:#245b9b;margin-top:14px
+}
+button{
+ border:0;border-radius:11px;padding:14px;
+ font-size:15px;font-weight:700;cursor:pointer
+}
+.primary{background:#1769e8;color:white;width:100%;margin-top:16px}
+.secondary{background:#edf2f8;color:#34445b}
+.day{
+ display:grid;grid-template-columns:1fr 85px 75px;
+ gap:8px;align-items:center;padding:11px 0;
+ border-bottom:1px solid #edf0f5
+}
+.day:last-child{border:0}
+.day strong{font-size:13px}
+.day small{display:block;color:#8290a3;font-size:11px;margin-top:4px}
+.day input{padding:9px;font-size:14px}
+.day button{padding:9px 5px;font-size:11px}
+.off{background:#fff0ef;color:#c44740}
+.on{background:#e8f7ef;color:#16834a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#f4f7fc;padding:15px;border-radius:13px}
+.stat small{color:#69788d;font-size:12px}
+.stat strong{display:block;font-size:22px;margin-top:7px}
+.total{
+ background:#eaf3ff;padding:17px;border-radius:14px;
+ margin-top:12px
+}
+.total small{color:#426b9f}
+.total strong{display:block;font-size:30px;color:#1769e8;margin-top:5px}
+.muted{font-size:12px;color:#8190a4}
+.footer{text-align:center;color:#9aa6b6;font-size:12px;margin-top:25px}
+</style>
+</head>
+<body>
+<div class="container">
+ <div class="header">
+  <small>PERSONAL MILK TRACKER</small>
+  <h1>🥛 Milk Calculator</h1>
+  <p>Track your daily milk and monthly expenses.</p>
+ </div>
+
+ <section class="card">
+  <h2>Billing Details</h2>
+  <div class="grid">
+   <div>
+    <label>Start Date</label>
+    <input type="date" id="start">
+   </div>
+   <div>
+    <label>End Date (30 Days)</label>
+    <input type="date" id="end" readonly>
+   </div>
+  </div>
+  <div class="grid">
+   <div>
+    <label>Price per Litre (₹)</label>
+    <input type="number" id="rate" min="0" step="0.01" value="60">
+   </div>
+   <div>
+    <label>Daily Milk (L)</label>
+    <input type="number" id="daily" min="0" step="0.1" value="1">
+   </div>
+  </div>
+  <div class="info" id="period">Select a start date to begin.</div>
+  <button class="primary" id="generate">Generate 30 Days</button>
+ </section>
+
+ <section class="card">
+  <h2>Daily Milk Record</h2>
+  <p class="muted">Change the quantity or mark a day as No Milk.</p>
+  <div id="days"><p class="muted">Select your start date first.</p></div>
+ </section>
+
+ <section class="card">
+  <h2>Bill Summary</h2>
+  <div class="stats">
+   <div class="stat"><small>Total Days</small><strong id="totalDays">0</strong></div>
+   <div class="stat"><small>Milk Received Days</small><strong id="received">0</strong></div>
+   <div class="stat"><small>Total Milk</small><strong id="litres">0 L</strong></div>
+   <div class="stat"><small>Price / Litre</small><strong id="showRate">₹60</strong></div>
+  </div>
+  <div class="total">
+   <small>Total Milk Bill</small>
+   <strong id="amount">₹0</strong>
+   <div class="muted" id="billStatus">Waiting for calculation</div>
+  </div>
+  <button class="secondary" style="width:100%;margin-top:14px" id="reset">Reset Current Record</button>
+ </section>
+ <div class="footer">Milk Calculator • Simple & Personal</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY="milkCalculatorCurrentV1";
+let records={};
+
+function dateString(d){
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function addDays(s,n){
+ const d=new Date(s+"T12:00:00");
+ d.setDate(d.getDate()+n);
+ return dateString(d);
+}
+function formatDate(s){
+ return new Date(s+"T12:00:00").toLocaleDateString("en-IN",{
+ day:"2-digit",month:"short",year:"numeric"
+ });
+}
+function load(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY)||"{}");
+  $("start").value=saved.start||"";
+  $("rate").value=saved.rate??60;
+  $("daily").value=saved.daily??1;
+  records=saved.records||{};
+ }catch(e){records={};}
+ updateEnd();
+ if($("start").value) renderDays();
+ calculate();
+}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify({
+ start:$("start").value,rate:$("rate").value,
+ daily:$("daily").value,records
+ }));
+}
+function updateEnd(){
+ const s=$("start").value;
+ $("end").value=s?addDays(s,29):"";
+ $("period").textContent=s?
+ "30-day period: "+formatDate(s)+" to "+formatDate(addDays(s,29)):
+ "Select a start date to begin.";
+}
+function renderDays(){
+ const start=$("start").value;
+ if(!start){$("days").innerHTML="Select your start date first.";return;}
+ let html="";
+ for(let i=0;i<30;i++){
+  const d=addDays(start,i);
+  const r=records[d]||{qty:Number($("daily").value)||1,off:false};
+  html+=`<div class="day">
+   <div><strong>Day ${i+1}</strong><small>${formatDate(d)}</small></div>
+   <input type="number" min="0" step="0.1" value="${r.off?0:r.qty}" data-date="${d}" aria-label="Milk quantity">
+   <button class="${r.off?'off':'on'}" data-off="${d}">${r.off?'No Milk':'Received'}</button>
+  </div>`;
+ }
+ $("days").innerHTML=html;
+ $("days").querySelectorAll("input").forEach(input=>{
+  input.addEventListener("change",()=>{
+   const d=input.dataset.date;
+   const qty=Math.max(0,Number(input.value)||0);
+   records[d]={qty,off:qty===0};
+   save();renderDays();calculate();
+  });
+ });
+ $("days").querySelectorAll("button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   const d=btn.dataset.off;
+   const old=records[d]||{qty:Number($("daily").value)||1,off:false};
+   records[d]={qty:old.off?(Number($("daily").value)||1):0,off:!old.off};
+   save();renderDays();calculate();
+  });
+ });
+}
+function calculate(){
+ const start=$("start").value;
+ let total=0,received=0;
+ if(start){
+  for(let i=0;i<30;i++){
+   const d=addDays(start,i);
+   const r=records[d]||{qty:Number($("daily").value)||1,off:false};
+   if(!r.off&&r.qty>0){total+=r.qty;received++;}
+  }
+ }
+ const rate=Math.max(0,Number($("rate").value)||0);
+ $("totalDays").textContent=start?"30":"0";
+ $("received").textContent=received;
+ $("litres").textContent=total.toFixed(1)+" L";
+ $("showRate").textContent="₹"+rate.toFixed(2);
+ $("amount").textContent="₹"+(total*rate).toLocaleString("en-IN",{maximumFractionDigits:2});
+ $("billStatus").textContent=start?
+ "End date: "+formatDate(addDays(start,29)):"Waiting for calculation";
+}
+$("start").addEventListener("change",()=>{
+ records={};updateEnd();renderDays();save();calculate();
+});
+$("generate").addEventListener("click",()=>{
+ if(!$("start").value){alert("Please select a start date.");return;}
+ updateEnd();renderDays();save();calculate();
+});
+$("rate").addEventListener("input",()=>{save();calculate();});
+$("daily").addEventListener("change",()=>{
+ records={};renderDays();save();calculate();
+});
+$("reset").addEventListener("click",()=>{
+ if(confirm("Reset your current milk record?")){
+  records={};$("start").value="";updateEnd();
+  $("days").innerHTML="Select your start date first.";
+  save();calculate();
+ }
+});
+load();
+</script>
+</body>
+  </html>
+    

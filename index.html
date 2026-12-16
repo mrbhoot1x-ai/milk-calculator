@@ -196,6 +196,21 @@ input {
     box-sizing: border-box;
   }
    }
+ @media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid > div {
+    min-width: 0;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+ }
 </style>
 </head>
 <body>

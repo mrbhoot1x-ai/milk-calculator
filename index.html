@@ -176,7 +176,17 @@ button {
 .footer {
   color: #8296b0;
 }
+/* Fix mobile input overflow */
 
+* {
+  box-sizing: border-box;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+                              }
 </style>
 </head>
 <body>
